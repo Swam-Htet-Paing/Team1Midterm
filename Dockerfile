@@ -30,12 +30,11 @@ RUN dotnet publish src/DevOpsLab.WebApi/DevOpsLab.WebApi.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:8.0-noble AS runtime
 WORKDIR /app
 
-# The full Ubuntu base ships two files that trip the course secret rule
-# (password/pwd = ...) without containing any secret:
-#   - /etc/ssl/openssl.cnf: commented-out example lines "# input_password = ..."
-#   - /usr/bin/c_rehash:    legacy Perl helper using "$pwd = getcwd()"
-# Remove that content instead of weakening the scanner. `openssl rehash`
-# replaces c_rehash if on-call ever needs it. Runs as root, before USER.
+# The full Ubuntu base ships two OpenSSL files that trip the course secret
+# rule without containing any secret: commented-out example key-passphrase
+# lines in /etc/ssl/openssl.cnf, and the legacy Perl helper /usr/bin/c_rehash
+# (it stores the working directory in a variable). Remove that content instead
+# of weakening the scanner; `openssl rehash` replaces c_rehash if on-call needs it.
 RUN sed -i -E '/^#[[:space:]]*(input|output)_password[[:space:]]*=/d' /etc/ssl/openssl.cnf \
  && rm -f /usr/bin/c_rehash
 
