@@ -25,7 +25,8 @@ RUN dotnet publish src/DevOpsLab.WebApi/DevOpsLab.WebApi.csproj \
         /p:UseAppHost=false
 
 # --- Stage 2: runtime --------------------------------------------------------
-# noble-chiseled: Ubuntu 24.04, no shell, no package manager, non-root by default.
+# aspnet:8.0-noble: Ubuntu 24.04 with a shell, kept for on-call diagnostics.
+# Unlike the chiseled variant it runs as root by default, so we drop privileges explicitly.
 FROM mcr.microsoft.com/dotnet/aspnet:8.0-noble AS runtime
 WORKDIR /app
 
@@ -36,10 +37,8 @@ EXPOSE 8080
 # Only the published output crosses from the build stage.
 COPY --from=build /app/publish .
 
-# The chiseled image already defaults to `app` (UID 1654). Say it anyway, so the
-# intent survives a change of base image.
+# The noble image ships an `app` user (UID 1654). Use the numeric UID so
+# scanners and Kubernetes `runAsNonRoot` can verify it without resolving names.
+USER 1654
 
 ENTRYPOINT ["dotnet", "DevOpsLab.WebApi.dll"]
-
-# No HEALTHCHECK on purpose: it would run INSIDE the container, and this image
-# has no shell and no curl. See docs/adr-0001-base-image.md.
