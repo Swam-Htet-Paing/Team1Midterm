@@ -37,6 +37,12 @@ EXPOSE 8080
 # Only the published output crosses from the build stage.
 COPY --from=build /app/publish .
 
+# Patch the full Ubuntu base: apply security updates so the image scan finds
+# no fixable HIGH/CRITICAL OS vulnerabilities. Runs as root, before USER.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 # Least privilege: drop to the image's built-in non-root user (APP_UID = 1654).
 USER $APP_UID
 
